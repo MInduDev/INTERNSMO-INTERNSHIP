@@ -10,6 +10,7 @@ coverage/
 .env.*
 !.env.example
 !.env.production.example
+!.env.ec2.example
 *.tsbuildinfo
 .eslintcache
 npm-debug.log*

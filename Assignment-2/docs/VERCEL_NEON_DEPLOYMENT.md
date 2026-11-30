@@ -10,7 +10,7 @@ Create these services before deploying:
    - Pooled connection string (hostname contains `-pooler`) for the API's `DATABASE_URL`.
    - Direct connection string (hostname has no `-pooler`) for `DIRECT_URL` and Prisma migrations.
 2. A managed Redis service with TLS support. The backend uses Redis for queues, rate limiting, and health checks; set `REDIS_URL` to the provider's `rediss://` URL when TLS is required.
-3. A container host that can build `apps/backend/Dockerfile`, run one persistent API instance, and accept environment variables. Use the health check path `/api/v1/health/ready` and port `3001` (or set `APP_PORT` to the port required by the host).
+3. A persistent Docker host for the backend. For an EC2 host using Neon and Upstash, use [`compose.ec2.yaml`](../compose.ec2.yaml); it runs the backend container behind Caddy HTTPS and does not start local PostgreSQL, Redis, or a frontend. Use the health check path `/api/v1/health/ready` and port `3001` internally.
 4. A Vercel project connected to this repository.
 
 ## 2. Configure the Vercel frontend

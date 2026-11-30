@@ -35,6 +35,24 @@ On the deployment host:
 
 The Compose database volume is persistent, but the repository does not configure automated off-host backups, managed database failover, certificate renewal, or a remote deployment runner. For real patient data, provision and test those operational controls first. This repository prepares image publication and the host Compose stack; it does not claim that any cloud deployment has already happened.
 
+## EC2 backend with Vercel, Neon and Upstash
+
+Use `compose.ec2.yaml` when the frontend remains on Vercel and PostgreSQL/Redis are managed by Neon and Upstash. It runs only the backend image and Caddy; it does not start a local frontend, PostgreSQL, or Redis. Caddy obtains and renews HTTPS certificates automatically, so `API_DOMAIN` must resolve to this EC2 instance and inbound TCP 80/443 must be allowed. Keep SSH restricted to your current IP. Store the real environment file as `.env.ec2` on the host with mode `600`; start from `.env.ec2.example` and never commit the real file.
+
+Set `IMAGE_NAMESPACE=ghcr.io/mindudev/internsmo-internship` and `IMAGE_TAG` to the `sha-<short-commit>` tag published by GitHub Actions. Set `DATABASE_URL` to Neon's pooled URL, `DIRECT_URL` to its direct URL, and `REDIS_URL` to the Upstash TLS URL. Set `CORS_ORIGINS` and `WEB_APP_URL` to the Vercel frontend origin. If the GHCR package is private, log in with a GitHub token that has `read:packages` access.
+
+On EC2, from the directory containing the Compose file and `.env.ec2`:
+
+```bash
+sudo docker compose --env-file .env.ec2 --file compose.ec2.yaml pull
+sudo docker compose --env-file .env.ec2 --file compose.ec2.yaml --profile ops run --rm migrate
+sudo docker compose --env-file .env.ec2 --file compose.ec2.yaml --profile ops run --rm bootstrap
+sudo docker compose --env-file .env.ec2 --file compose.ec2.yaml up -d
+sudo docker compose --env-file .env.ec2 --file compose.ec2.yaml ps
+```
+
+Then set the Vercel frontend's `BACKEND_INTERNAL_URL` to `https://<API_DOMAIN>` and redeploy the frontend. Verify `https://<API_DOMAIN>/api/v1/health/ready` before switching traffic. The EC2 public IPv4 address can change after stop/start; use a stable address and update the API DNS record if it changes.
+
 ## Production HTTPS configuration
 
 `infrastructure/nginx.production.conf.template` redirects HTTP to HTTPS and serves HTTPS using externally provisioned certificate files. No certificate, private key, domain, or secret is included in this repository.

@@ -91,6 +91,7 @@ jobs:
         run: |
           docker compose --file compose.yaml --file compose.dev.yaml config --quiet
           docker compose --file compose.production.yaml config --quiet
+          docker compose --env-file .env.ec2.example --file compose.ec2.yaml config --quiet
       - name: Build production backend image
         run: docker build --tag medcore-backend:ci --file apps/backend/Dockerfile apps/backend
       - name: Build production frontend image
