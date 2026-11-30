@@ -86,6 +86,8 @@ services:
     profiles: [ops]
     command: ["./node_modules/.bin/prisma", "migrate", "deploy", "--schema", "prisma/schema.prisma"]
     environment:
+      # prisma.config.ts requires DATABASE_URL; migrations must use Neon's direct endpoint.
+      DATABASE_URL: ${DIRECT_URL:?Set DIRECT_URL to the Neon direct URL}
       DIRECT_URL: ${DIRECT_URL:?Set DIRECT_URL to the Neon direct URL}
     networks: [app]
     restart: "no"
