@@ -18,6 +18,7 @@ jobs:
       POSTGRES_PASSWORD: ci-only-test-password
       POSTGRES_DB: medcore_ci
       DATABASE_URL: postgresql://ci:ci-only-test-password@127.0.0.1:5432/medcore_ci?schema=public
+      DIRECT_URL: postgresql://ci:ci-only-test-password@127.0.0.1:5432/medcore_ci?schema=public
       REDIS_URL: redis://127.0.0.1:6379/0
       JWT_ACCESS_SECRET: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
       JWT_REFRESH_SECRET: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb

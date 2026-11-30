@@ -13,9 +13,8 @@ COPY prisma ./prisma
 COPY prisma.config.ts tsconfig.json tsconfig.build.json nest-cli.json ./
 COPY src ./src
 
-RUN DATABASE_URL="postgresql://build:build-only-placeholder@127.0.0.1:5432/medcore?schema=public" npm ci --no-audit --no-fund
-RUN DATABASE_URL="postgresql://build:build-only-placeholder@127.0.0.1:5432/medcore?schema=public" npm run prisma:generate
-RUN npm run build
+RUN DATABASE_URL="postgresql://build:build-only-placeholder@127.0.0.1:5432/medcore?schema=public" DIRECT_URL="postgresql://build:build-only-placeholder@127.0.0.1:5432/medcore?schema=public" npm ci --no-audit --no-fund
+RUN DATABASE_URL="postgresql://build:build-only-placeholder@127.0.0.1:5432/medcore?schema=public" DIRECT_URL="postgresql://build:build-only-placeholder@127.0.0.1:5432/medcore?schema=public" npm run build
 RUN npm prune --omit=dev --no-audit --no-fund
 
 FROM base AS runtime

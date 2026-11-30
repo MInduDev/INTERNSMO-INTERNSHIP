@@ -70,6 +70,7 @@ For required local values and optional provider keys, see [Local Demo Delivery R
 - [ER diagram](docs/ER_DIAGRAM.md)
 - [Technical project report](docs/PROJECT_REPORT.md)
 - [Delivery and evidence readiness](docs/DELIVERY_READINESS.md)
+- [Vercel frontend + Neon database deployment](docs/VERCEL_NEON_DEPLOYMENT.md)
 - Swagger API documentation: run the backend and open `/api/docs`.
 
 ## Docker development stack
