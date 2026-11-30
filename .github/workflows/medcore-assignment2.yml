@@ -71,6 +71,7 @@ jobs:
             Assignment-2/apps/backend/package-lock.json
             Assignment-2/apps/frontend/package-lock.json
       - run: npm ci --prefix apps/backend
+      - run: npm run prisma:generate
       - run: npm ci --prefix apps/frontend
       - run: npm run frontend:typecheck
       - run: npm run frontend:lint
