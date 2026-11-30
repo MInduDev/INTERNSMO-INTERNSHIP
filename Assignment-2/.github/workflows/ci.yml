@@ -1,0 +1,149 @@
+name: MedCore CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      POSTGRES_USER: ci
+      POSTGRES_PASSWORD: ci-only-test-password
+      POSTGRES_DB: medcore_ci
+      DATABASE_URL: postgresql://ci:ci-only-test-password@127.0.0.1:5432/medcore_ci?schema=public
+      REDIS_URL: redis://127.0.0.1:6379/0
+      JWT_ACCESS_SECRET: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      JWT_REFRESH_SECRET: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      CLINICAL_ENCRYPTION_KEY: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+      IMAGE_NAMESPACE: ghcr.io/example/medcore
+      PUBLIC_HOST: medcore.example.com
+      CORS_ORIGINS: https://medcore.example.com
+      REDIS_PASSWORD: ci-only-redis-password
+      TLS_CERT_DIR: /tmp/medcore-tls
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-only-test-password
+          POSTGRES_DB: medcore_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d medcore_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            apps/backend/package-lock.json
+            apps/frontend/package-lock.json
+      - run: npm ci --prefix apps/backend
+      - run: npm ci --prefix apps/frontend
+      - run: npm run frontend:typecheck
+      - run: npm run frontend:lint
+      - run: npm run frontend:test
+      - run: npm run frontend:build
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run build
+      - run: npm run prisma:validate
+      - run: npm run prisma:migrate:deploy
+      - run: npm run prisma:migrate:status
+      - run: npm run test:e2e:bed-assignments
+        env:
+          NODE_ENV: test
+      - name: Validate Compose configurations
+        run: |
+          docker compose --file compose.yaml --file compose.dev.yaml config --quiet
+          docker compose --file compose.production.yaml config --quiet
+      - name: Build production backend image
+        run: docker build --tag medcore-backend:ci --file apps/backend/Dockerfile apps/backend
+      - name: Build production frontend image
+        run: docker build --tag medcore-frontend:ci --file apps/frontend/Dockerfile --build-arg NEXT_PUBLIC_API_URL=/api/v1 apps/frontend
+
+  publish-images:
+    name: Build and publish production images
+    needs: validation
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Normalize GHCR image namespace
+        id: image-namespace
+        shell: bash
+        run: echo "value=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Backend image metadata
+        id: backend-meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.image-namespace.outputs.value }}/backend
+          tags: |
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=ref,event=tag
+      - name: Build and publish backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./apps/backend
+          file: ./apps/backend/Dockerfile
+          push: true
+          tags: ${{ steps.backend-meta.outputs.tags }}
+          labels: ${{ steps.backend-meta.outputs.labels }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+      - name: Frontend image metadata
+        id: frontend-meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.image-namespace.outputs.value }}/frontend
+          tags: |
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=ref,event=tag
+      - name: Build and publish frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./apps/frontend
+          file: ./apps/frontend/Dockerfile
+          push: true
+          tags: ${{ steps.frontend-meta.outputs.tags }}
+          labels: ${{ steps.frontend-meta.outputs.labels }}
+          build-args: |
+            NEXT_PUBLIC_API_URL=/api/v1
+            NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend

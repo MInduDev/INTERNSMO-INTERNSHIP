@@ -1,0 +1,1319 @@
+// Implementation of the approved schema baseline. The 14 additional policy
+// decisions remain pending; review them before deploying to a shared database.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  SYSTEM
+  HOSPITAL_ADMIN
+  DOCTOR
+  NURSE
+  RECEPTIONIST
+  LAB_TECHNICIAN
+  PHARMACIST
+  ACCOUNTANT
+  PATIENT
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum LabOrderStatus {
+  ORDERED
+  SAMPLE_COLLECTED
+  PROCESSING
+  RESULTS_UPLOADED
+  APPROVED
+  CANCELLED
+}
+
+enum LabTestStatus {
+  PENDING
+  PROCESSING
+  CANCELLED
+}
+
+enum LabResultStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum ResultFlag {
+  NORMAL
+  LOW
+  HIGH
+  ABNORMAL
+  UNCLASSIFIED
+}
+
+enum AvailabilityExceptionKind {
+  CLOSED
+  OVERRIDE_OPEN
+}
+
+enum AddressKind {
+  HOSPITAL
+  PATIENT
+}
+
+enum MedicalEntryType {
+  VITALS
+  CHIEF_COMPLAINT
+  SYMPTOMS
+  DIFFERENTIAL_DIAGNOSIS
+  CONFIRMED_DIAGNOSIS
+  TREATMENT_PLAN
+  ALLERGY
+  MEDICATION_HISTORY
+  VACCINATION
+  FAMILY_HISTORY
+  GENERAL_NOTE
+}
+
+enum MedicineForm {
+  TABLET
+  CAPSULE
+  SYRUP
+  INJECTION
+  TOPICAL
+}
+
+enum InventoryMovementType {
+  RECEIPT
+  DISPENSE
+  QUARANTINE
+  RELEASE_FROM_QUARANTINE
+  ADJUSTMENT
+  WRITE_OFF
+}
+
+enum ReferenceSexCategory {
+  MALE
+  FEMALE
+  ANY
+}
+
+enum PatientReferenceSex {
+  MALE
+  FEMALE
+  UNKNOWN
+  NOT_SPECIFIED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  FINALIZED
+  PAID
+}
+
+enum InvoiceItemCategory {
+  CONSULTATION
+  LAB
+  PHARMACY
+  ROOM
+  PROCEDURE
+  OTHER
+}
+
+enum PaymentMethod {
+  RAZORPAY
+  CASH
+  STRIPE
+}
+
+enum PaymentAttemptStatus {
+  INITIATED
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+}
+
+enum NotificationEventType {
+  APPOINTMENT_CONFIRMED
+  APPOINTMENT_CANCELLED
+  APPOINTMENT_REMINDER_24H
+  APPOINTMENT_REMINDER_1H
+  LAB_RESULT_APPROVED
+  PRESCRIPTION_READY
+  INVOICE_GENERATED
+  PAYMENT_RECEIVED
+  LOW_STOCK
+  EMERGENCY_APPOINTMENT
+}
+
+enum PrescriptionStatus {
+  DRAFT
+  SIGNED
+}
+
+enum DeliveryStatus {
+  QUEUED
+  PROCESSING
+  SENT
+  FAILED
+}
+
+enum AppointmentReminderOutboxStatus {
+  PENDING
+  CLAIMED
+  COMPLETED
+  FAILED
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+}
+
+enum MedicationAdministrationStatus {
+  GIVEN
+  NOT_GIVEN
+}
+
+model Hospital {
+  id               String   @id @default(uuid()) @db.Uuid
+  name             String   @db.VarChar(200)
+  slug             String   @unique @db.VarChar(100)
+  timezone         String   @db.VarChar(64)
+  isActive         Boolean  @default(true)
+  isPlatformTenant Boolean  @default(false)
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(6)
+
+  users                               User[]
+  departments                         Department[]
+  doctors                             Doctor[]
+  patients                            Patient[]
+  addresses                           Address[]
+  rooms                               Room[]
+  beds                                Bed[]
+  bedAssignments                      BedAssignment[]
+  doctorDepartments                   DoctorDepartment[]
+  doctorAvailabilities                DoctorAvailability[]
+  doctorAvailabilityExceptions        DoctorAvailabilityException[]
+  appointments                        Appointment[]
+  appointmentReschedules              AppointmentReschedule[]
+  medicalRecords                      MedicalRecord[]
+  medicalRecordEntries                MedicalRecordEntry[]
+  medicalRecordAmendments             MedicalRecordAmendment[]
+  medicalRecordAttachments            MedicalRecordAttachment[]
+  prescriptions                       Prescription[]
+  prescriptionItems                   PrescriptionItem[]
+  medicines                           Medicine[]
+  medicineBatches                     MedicineBatch[]
+  inventoryMovements                  InventoryMovement[]
+  labTests                            LabTest[]
+  labReferenceRanges                  LabReferenceRange[]
+  labOrders                           LabOrder[]
+  labOrderTests                       LabOrderTest[]
+  labResults                          LabResult[]
+  labResultObservations               LabResultObservation[]
+  labReportAttachments                LabReportAttachment[]
+  invoices                            Invoice[]
+  invoiceItems                        InvoiceItem[]
+  paymentAttempts                     PaymentAttempt[]
+  paymentWebhookReceipts              PaymentWebhookReceipt[]
+  notifications                       Notification[]
+  notificationPreferences             NotificationPreference[]
+  notificationDeliveries              NotificationDelivery[]
+  appointmentReminderOutboxes         AppointmentReminderOutbox[]
+  auditLogs                           AuditLog[]
+  nursePatientAssignments             NursePatientAssignment[]
+  medicationAdministrations           MedicationAdministration[]
+  medicationAdministrationCorrections MedicationAdministrationCorrection[]
+
+  @@index([isActive])
+}
+
+model User {
+  id                   String    @id @default(uuid()) @db.Uuid
+  hospitalId           String    @db.Uuid
+  email                String    @db.VarChar(320)
+  emailNormalized      String    @default(dbgenerated()) @db.VarChar(320)
+  googleSubject       String?   @db.VarChar(255)
+  passwordHash         String    @db.VarChar(255)
+  role                 UserRole
+  firstName            String    @db.VarChar(100)
+  lastName             String    @db.VarChar(100)
+  phone                String?   @db.VarChar(32)
+  emailVerifiedAt      DateTime? @db.Timestamptz(6)
+  phoneVerifiedAt      DateTime? @db.Timestamptz(6)
+  canApproveLabReports Boolean   @default(false)
+  isActive             Boolean   @default(true)
+  deletedAt            DateTime? @db.Timestamptz(6)
+  createdAt            DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime  @updatedAt @db.Timestamptz(6)
+
+  hospital                         Hospital                             @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  doctor                           Doctor?
+  patient                          Patient?
+  appointmentsCreated              Appointment[]                        @relation("AppointmentCreatedBy")
+  availabilityExceptionsCreated    DoctorAvailabilityException[]        @relation("AvailabilityExceptionCreatedBy")
+  bedAssignmentsAssigned           BedAssignment[]                      @relation("BedAssignmentAssignedBy")
+  bedAssignmentsReleased           BedAssignment[]                      @relation("BedAssignmentReleasedBy")
+  appointmentReschedulesCreated    AppointmentReschedule[]              @relation("AppointmentRescheduleChangedBy")
+  medicalRecordEntriesAuthored     MedicalRecordEntry[]                 @relation("MedicalRecordEntryAuthoredBy")
+  medicalRecordAmendmentsCreated   MedicalRecordAmendment[]             @relation("MedicalRecordAmendmentCreatedBy")
+  medicalRecordAttachmentsUploaded MedicalRecordAttachment[]            @relation("MedicalRecordAttachmentUploadedBy")
+  inventoryMovements               InventoryMovement[]
+  labOrdersOrdered                 LabOrder[]                           @relation("LabOrderOrderedBy")
+  labOrdersCollected               LabOrder[]                           @relation("LabOrderSampleCollectedBy")
+  labOrdersProcessingStarted       LabOrder[]                           @relation("LabOrderProcessingStartedBy")
+  labResultsUploaded               LabResult[]                          @relation("LabResultUploadedBy")
+  labResultsReviewed               LabResult[]                          @relation("LabResultReviewedBy")
+  labReportAttachmentsUploaded     LabReportAttachment[]                @relation("LabReportAttachmentUploadedBy")
+  invoicesFinalized                Invoice[]                            @relation("InvoiceFinalizedBy")
+  paymentAttemptsCreated           PaymentAttempt[]                     @relation("PaymentAttemptCreatedBy")
+  notifications                    Notification[]
+  notificationPreferences          NotificationPreference[]
+  auditLogs                        AuditLog[]
+  nurseAssignmentsCreated          NursePatientAssignment[]             @relation("NurseAssignmentCreatedBy")
+  nurseAssignmentsReassigned       NursePatientAssignment[]             @relation("NurseAssignmentReassignedBy")
+  nurseAssignmentsEnded            NursePatientAssignment[]             @relation("NurseAssignmentEndedBy")
+  nursePatientAssignments          NursePatientAssignment[]             @relation("NursePatientAssignmentNurse")
+  medicationAdministrationsSigned  MedicationAdministration[]           @relation("MedicationAdministrationSignedBy")
+  medicationCorrectionsCreated     MedicationAdministrationCorrection[] @relation("MedicationCorrectionCreatedBy")
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, emailNormalized])
+  @@unique([hospitalId, googleSubject])
+  @@index([hospitalId, role, isActive])
+  @@index([hospitalId, phone])
+}
+
+model Department {
+  id              String   @id @default(uuid()) @db.Uuid
+  hospitalId      String   @db.Uuid
+  name            String   @db.VarChar(120)
+  code            String?  @db.VarChar(32)
+  description     String?  @db.VarChar(500)
+  consultationFee Decimal  @default(0) @db.Decimal(12, 2)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(6)
+
+  hospital          Hospital           @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  doctorDepartments DoctorDepartment[]
+  appointments      Appointment[]
+  rooms             Room[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, name])
+  @@unique([hospitalId, code])
+  @@index([hospitalId, isActive, name])
+}
+
+model Doctor {
+  id                  String    @id @default(uuid()) @db.Uuid
+  hospitalId          String    @db.Uuid
+  userId              String    @db.Uuid
+  specialization      String    @db.VarChar(120)
+  licenseNumber       String?   @db.VarChar(80)
+  signatureStorageKey String?   @db.VarChar(512)
+  isActive            Boolean   @default(true)
+  deletedAt           DateTime? @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @db.Timestamptz(6)
+
+  hospital          Hospital           @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  user              User               @relation(fields: [hospitalId, userId], references: [hospitalId, id], onDelete: Restrict)
+  doctorDepartments DoctorDepartment[]
+  appointments      Appointment[]
+  medicalRecords    MedicalRecord[]
+  prescriptions     Prescription[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, userId])
+  @@index([hospitalId, specialization, isActive])
+}
+
+model DoctorDepartment {
+  hospitalId   String   @db.Uuid
+  doctorId     String   @db.Uuid
+  departmentId String   @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+
+  hospital                   Hospital                @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  doctor                     Doctor                  @relation(fields: [hospitalId, doctorId], references: [hospitalId, id], onDelete: Restrict)
+  department                 Department              @relation(fields: [hospitalId, departmentId], references: [hospitalId, id], onDelete: Restrict)
+  availabilities             DoctorAvailability[]
+  appointments               Appointment[]
+  reschedulesAsOldMembership AppointmentReschedule[] @relation("RescheduleOldMembership")
+  reschedulesAsNewMembership AppointmentReschedule[] @relation("RescheduleNewMembership")
+
+  @@id([hospitalId, doctorId, departmentId])
+  @@index([hospitalId, departmentId, doctorId])
+}
+
+model Patient {
+  id                   String               @id @default(uuid()) @db.Uuid
+  hospitalId           String               @db.Uuid
+  userId               String               @db.Uuid
+  dateOfBirth          DateTime?            @db.Date
+  sexForReferenceRange PatientReferenceSex?
+  deletedAt            DateTime?            @db.Timestamptz(6)
+  createdAt            DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime             @updatedAt @db.Timestamptz(6)
+
+  hospital                  Hospital                   @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  user                      User                       @relation(fields: [hospitalId, userId], references: [hospitalId, id], onDelete: Restrict)
+  addresses                 Address[]
+  appointments              Appointment[]
+  bedAssignments            BedAssignment[]
+  invoices                  Invoice[]
+  prescriptions             Prescription[]
+  nurseAssignments          NursePatientAssignment[]
+  medicationAdministrations MedicationAdministration[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, userId])
+  @@index([hospitalId, dateOfBirth])
+}
+
+model Address {
+  id          String      @id @default(uuid()) @db.Uuid
+  hospitalId  String      @db.Uuid
+  patientId   String?     @db.Uuid
+  kind        AddressKind
+  label       String?     @db.VarChar(80)
+  isPrimary   Boolean     @default(false)
+  line1       String      @db.VarChar(200)
+  line2       String?     @db.VarChar(200)
+  locality    String?     @db.VarChar(120)
+  city        String      @db.VarChar(120)
+  region      String?     @db.VarChar(120)
+  postalCode  String?     @db.VarChar(24)
+  countryCode String      @db.VarChar(2)
+  createdAt   DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime    @updatedAt @db.Timestamptz(6)
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  patient  Patient? @relation(fields: [hospitalId, patientId], references: [hospitalId, id], onDelete: Restrict)
+
+  @@unique([hospitalId, id])
+  @@index([hospitalId, patientId])
+}
+
+model Room {
+  id         String   @id @default(uuid()) @db.Uuid
+  hospitalId String   @db.Uuid
+  departmentId String? @db.Uuid
+  code       String   @db.VarChar(40)
+  name       String?  @db.VarChar(120)
+  floorLabel String?  @db.VarChar(40)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  beds     Bed[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, code])
+  @@index([hospitalId, isActive])
+  @@index([departmentId])
+}
+
+model Bed {
+  id         String   @id @default(uuid()) @db.Uuid
+  hospitalId String   @db.Uuid
+  roomId     String   @db.Uuid
+  label      String   @db.VarChar(40)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+
+  hospital       Hospital        @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  room           Room            @relation(fields: [hospitalId, roomId], references: [hospitalId, id], onDelete: Restrict)
+  bedAssignments BedAssignment[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, roomId, label])
+  @@index([hospitalId, roomId, isActive])
+}
+
+model NursePatientAssignment {
+  id                 String    @id @default(uuid()) @db.Uuid
+  hospitalId         String    @db.Uuid
+  nurseUserId        String    @db.Uuid
+  patientId          String    @db.Uuid
+  assignedByUserId   String    @db.Uuid
+  reassignedByUserId String?
+  endedByUserId      String?
+  startedAt          DateTime  @default(now()) @db.Timestamptz(6)
+  endedAt            DateTime? @db.Timestamptz(6)
+  reason             String?   @db.VarChar(500)
+  endedReason        String?   @db.VarChar(500)
+  replacementForId   String?   @db.Uuid
+  createdAt          DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @db.Timestamptz(6)
+
+  hospital     Hospital @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  nurse        User     @relation("NursePatientAssignmentNurse", fields: [hospitalId, nurseUserId], references: [hospitalId, id], onDelete: Restrict)
+  patient      Patient  @relation(fields: [hospitalId, patientId], references: [hospitalId, id], onDelete: Restrict)
+  assignedBy   User     @relation("NurseAssignmentCreatedBy", fields: [hospitalId, assignedByUserId], references: [hospitalId, id], onDelete: Restrict)
+  reassignedBy User?    @relation("NurseAssignmentReassignedBy", fields: [hospitalId, reassignedByUserId], references: [hospitalId, id], onDelete: Restrict)
+  endedBy      User?    @relation("NurseAssignmentEndedBy", fields: [hospitalId, endedByUserId], references: [hospitalId, id], onDelete: Restrict)
+
+  @@unique([hospitalId, id])
+  @@index([hospitalId, nurseUserId, endedAt])
+  @@index([hospitalId, patientId, endedAt])
+  @@index([hospitalId, endedAt, nurseUserId])
+}
+
+model BedAssignment {
+  id               String    @id @default(uuid()) @db.Uuid
+  hospitalId       String    @db.Uuid
+  patientId        String    @db.Uuid
+  bedId            String    @db.Uuid
+  assignedByUserId String    @db.Uuid
+  releasedByUserId String?   @db.Uuid
+  startedAt        DateTime  @db.Timestamptz(6)
+  endedAt          DateTime? @db.Timestamptz(6)
+  reason           String?   @db.VarChar(500)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(6)
+
+  hospital   Hospital @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  patient    Patient  @relation(fields: [hospitalId, patientId], references: [hospitalId, id], onDelete: Restrict)
+  bed        Bed      @relation(fields: [hospitalId, bedId], references: [hospitalId, id], onDelete: Restrict)
+  assignedBy User     @relation("BedAssignmentAssignedBy", fields: [hospitalId, assignedByUserId], references: [hospitalId, id], onDelete: Restrict)
+  releasedBy User?    @relation("BedAssignmentReleasedBy", fields: [hospitalId, releasedByUserId], references: [hospitalId, id], onDelete: Restrict)
+
+  @@unique([hospitalId, id])
+  @@index([hospitalId, patientId, startedAt(sort: Desc)])
+  @@index([hospitalId, bedId, startedAt(sort: Desc)])
+}
+
+model DoctorAvailability {
+  id             String    @id @default(uuid()) @db.Uuid
+  hospitalId     String    @db.Uuid
+  doctorId       String    @db.Uuid
+  departmentId   String    @db.Uuid
+  weekday        Int
+  startLocalTime DateTime  @db.Time(0)
+  endLocalTime   DateTime  @db.Time(0)
+  slotMinutes    Int
+  effectiveFrom  DateTime  @db.Date
+  effectiveTo    DateTime? @db.Date
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(6)
+
+  hospital   Hospital                      @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  membership DoctorDepartment              @relation(fields: [hospitalId, doctorId, departmentId], references: [hospitalId, doctorId, departmentId], onDelete: Restrict)
+  exceptions DoctorAvailabilityException[]
+
+  @@unique([hospitalId, id])
+  @@index([hospitalId, doctorId, departmentId, weekday, isActive])
+}
+
+model DoctorAvailabilityException {
+  id              String                    @id @default(uuid()) @db.Uuid
+  hospitalId      String                    @db.Uuid
+  availabilityId  String                    @db.Uuid
+  exceptionDate   DateTime                  @db.Date
+  kind            AvailabilityExceptionKind
+  startLocalTime  DateTime?                 @db.Time(0)
+  endLocalTime    DateTime?                 @db.Time(0)
+  reason          String?                   @db.VarChar(300)
+  createdByUserId String                    @db.Uuid
+  createdAt       DateTime                  @default(now()) @db.Timestamptz(6)
+
+  hospital     Hospital           @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  availability DoctorAvailability @relation(fields: [hospitalId, availabilityId], references: [hospitalId, id], onDelete: Restrict)
+  createdBy    User               @relation("AvailabilityExceptionCreatedBy", fields: [hospitalId, createdByUserId], references: [hospitalId, id], onDelete: Restrict)
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, availabilityId, exceptionDate])
+  @@index([hospitalId, availabilityId, exceptionDate])
+}
+
+model Appointment {
+  id                 String            @id @default(uuid()) @db.Uuid
+  hospitalId         String            @db.Uuid
+  doctorId           String            @db.Uuid
+  patientId          String            @db.Uuid
+  departmentId       String            @db.Uuid
+  startAt            DateTime          @db.Timestamptz(6)
+  endAt              DateTime          @db.Timestamptz(6)
+  scheduledTimezone  String            @db.VarChar(64)
+  startOffsetMinutes Int
+  endOffsetMinutes   Int
+  status             AppointmentStatus @default(PENDING)
+  isEmergency        Boolean           @default(false)
+  createdByUserId    String            @db.Uuid
+  statusChangedAt    DateTime          @default(now()) @db.Timestamptz(6)
+  cancelledAt        DateTime?         @db.Timestamptz(6)
+  cancellationReason String?           @db.VarChar(500)
+  followUpDate       DateTime?         @db.Timestamptz(6)
+  followUpNote       String?           @db.VarChar(500)
+  followUpCompletedAt DateTime?        @db.Timestamptz(6)
+  createdAt          DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime          @updatedAt @db.Timestamptz(6)
+  deletedAt          DateTime?         @db.Timestamptz(6)
+
+  hospital         Hospital                @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  doctor           Doctor                  @relation(fields: [hospitalId, doctorId], references: [hospitalId, id], onDelete: Restrict)
+  patient          Patient                 @relation(fields: [hospitalId, patientId], references: [hospitalId, id], onDelete: Restrict)
+  department       Department              @relation(fields: [hospitalId, departmentId], references: [hospitalId, id], onDelete: Restrict)
+  membership       DoctorDepartment        @relation(fields: [hospitalId, doctorId, departmentId], references: [hospitalId, doctorId, departmentId], onDelete: Restrict)
+  createdBy        User                    @relation("AppointmentCreatedBy", fields: [hospitalId, createdByUserId], references: [hospitalId, id], onDelete: Restrict)
+  medicalRecord    MedicalRecord?
+  rescheduleEvents AppointmentReschedule[]
+  prescriptions    Prescription[]
+  labOrders        LabOrder[]
+  invoice          Invoice?
+  notifications    Notification[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, id, patientId])
+  @@unique([hospitalId, id, patientId, doctorId])
+  @@index([hospitalId, doctorId, startAt])
+  @@index([hospitalId, patientId, startAt])
+  @@index([hospitalId, departmentId, startAt])
+  @@index([hospitalId, status, startAt])
+}
+
+model AppointmentReschedule {
+  id                    String   @id @default(uuid()) @db.Uuid
+  hospitalId            String   @db.Uuid
+  appointmentId         String   @db.Uuid
+  changedByUserId       String   @db.Uuid
+  oldDoctorId           String   @db.Uuid
+  oldDepartmentId       String   @db.Uuid
+  oldStartAt            DateTime @db.Timestamptz(6)
+  oldEndAt              DateTime @db.Timestamptz(6)
+  oldScheduledTimezone  String   @db.VarChar(64)
+  oldStartOffsetMinutes Int
+  oldEndOffsetMinutes   Int
+  newDoctorId           String   @db.Uuid
+  newDepartmentId       String   @db.Uuid
+  newStartAt            DateTime @db.Timestamptz(6)
+  newEndAt              DateTime @db.Timestamptz(6)
+  newScheduledTimezone  String   @db.VarChar(64)
+  newStartOffsetMinutes Int
+  newEndOffsetMinutes   Int
+  reason                String?  @db.VarChar(500)
+  createdAt             DateTime @default(now()) @db.Timestamptz(6)
+
+  hospital      Hospital         @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  appointment   Appointment      @relation(fields: [hospitalId, appointmentId], references: [hospitalId, id], onDelete: Restrict)
+  changedBy     User             @relation("AppointmentRescheduleChangedBy", fields: [hospitalId, changedByUserId], references: [hospitalId, id], onDelete: Restrict)
+  oldMembership DoctorDepartment @relation("RescheduleOldMembership", fields: [hospitalId, oldDoctorId, oldDepartmentId], references: [hospitalId, doctorId, departmentId], onDelete: Restrict)
+  newMembership DoctorDepartment @relation("RescheduleNewMembership", fields: [hospitalId, newDoctorId, newDepartmentId], references: [hospitalId, doctorId, departmentId], onDelete: Restrict)
+
+  @@unique([hospitalId, id])
+  @@index([hospitalId, appointmentId, createdAt])
+}
+
+model MedicalRecord {
+  id                String   @id @default(uuid()) @db.Uuid
+  hospitalId        String   @db.Uuid
+  appointmentId     String   @db.Uuid
+  createdByDoctorId String   @db.Uuid
+  createdAt         DateTime @default(now()) @db.Timestamptz(6)
+
+  hospital      Hospital                  @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  appointment   Appointment               @relation(fields: [hospitalId, appointmentId], references: [hospitalId, id], onDelete: Restrict)
+  doctor        Doctor                    @relation(fields: [hospitalId, createdByDoctorId], references: [hospitalId, id], onDelete: Restrict)
+  entries       MedicalRecordEntry[]
+  attachments   MedicalRecordAttachment[]
+  prescriptions Prescription[]
+  labOrders     LabOrder[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, appointmentId])
+  @@unique([hospitalId, id, appointmentId])
+}
+
+model MedicalRecordEntry {
+  id                   String           @id @default(uuid()) @db.Uuid
+  hospitalId           String           @db.Uuid
+  medicalRecordId      String           @db.Uuid
+  authoredByUserId     String           @db.Uuid
+  entryType            MedicalEntryType
+  capturedAt           DateTime         @db.Timestamptz(6)
+  payloadCiphertext    Bytes?
+  encryptionKeyVersion Int?
+  systolicMmHg         Decimal?         @db.Decimal(6, 2)
+  diastolicMmHg        Decimal?         @db.Decimal(6, 2)
+  pulseBpm             Int?
+  temperatureC         Decimal?         @db.Decimal(5, 2)
+  spo2Percent          Decimal?         @db.Decimal(5, 2)
+  heightCm             Decimal?         @db.Decimal(6, 2)
+  weightKg             Decimal?         @db.Decimal(7, 3)
+  bmi                  Decimal?         @default(dbgenerated()) @db.Decimal(7, 2)
+  createdAt            DateTime         @default(now()) @db.Timestamptz(6)
+
+  hospital      Hospital                 @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  medicalRecord MedicalRecord            @relation(fields: [hospitalId, medicalRecordId], references: [hospitalId, id], onDelete: Restrict)
+  authoredBy    User                     @relation("MedicalRecordEntryAuthoredBy", fields: [hospitalId, authoredByUserId], references: [hospitalId, id], onDelete: Restrict)
+  amendments    MedicalRecordAmendment[]
+
+  @@unique([hospitalId, id])
+  @@index([hospitalId, medicalRecordId, capturedAt])
+}
+
+model MedicalRecordAmendment {
+  id                       String   @id @default(uuid()) @db.Uuid
+  hospitalId               String   @db.Uuid
+  entryId                  String   @db.Uuid
+  createdByUserId          String   @db.Uuid
+  targetFieldPath          String   @db.VarChar(200)
+  sequence                 Int
+  previousValueCiphertext  Bytes
+  correctedValueCiphertext Bytes
+  reasonCiphertext         Bytes
+  encryptionKeyVersion     Int
+  createdAt                DateTime @default(now()) @db.Timestamptz(6)
+
+  hospital  Hospital           @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  entry     MedicalRecordEntry @relation(fields: [hospitalId, entryId], references: [hospitalId, id], onDelete: Restrict)
+  createdBy User               @relation("MedicalRecordAmendmentCreatedBy", fields: [hospitalId, createdByUserId], references: [hospitalId, id], onDelete: Restrict)
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, entryId, targetFieldPath, sequence])
+  @@index([hospitalId, entryId, createdAt])
+  @@index([hospitalId, createdByUserId, createdAt])
+}
+
+model MedicalRecordAttachment {
+  id               String   @id @default(uuid()) @db.Uuid
+  hospitalId       String   @db.Uuid
+  medicalRecordId  String   @db.Uuid
+  uploadedByUserId String   @db.Uuid
+  storageKey       String   @db.VarChar(512)
+  originalFileName String   @db.VarChar(255)
+  mimeType         String   @db.VarChar(120)
+  byteSize         BigInt
+  sha256Hex        String   @db.VarChar(64)
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+
+  hospital      Hospital      @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  medicalRecord MedicalRecord @relation(fields: [hospitalId, medicalRecordId], references: [hospitalId, id], onDelete: Restrict)
+  uploadedBy    User          @relation("MedicalRecordAttachmentUploadedBy", fields: [hospitalId, uploadedByUserId], references: [hospitalId, id], onDelete: Restrict)
+
+  @@unique([hospitalId, id])
+  @@index([hospitalId, medicalRecordId, createdAt])
+}
+
+model Prescription {
+  id                          String             @id @default(uuid()) @db.Uuid
+  hospitalId                  String             @db.Uuid
+  idempotencyKey              String?            @db.VarChar(100)
+  medicalRecordId             String             @db.Uuid
+  appointmentId               String             @db.Uuid
+  patientId                   String             @db.Uuid
+  doctorId                    String             @db.Uuid
+  status                      PrescriptionStatus @default(DRAFT)
+  signedAt                    DateTime?          @db.Timestamptz(6)
+  signatureStorageKeySnapshot String?            @db.VarChar(512)
+  signedPdfStorageKey         String?            @db.VarChar(512)
+  createdAt                   DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt                   DateTime           @updatedAt @db.Timestamptz(6)
+
+  hospital                  Hospital                   @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  medicalRecord             MedicalRecord              @relation(fields: [hospitalId, medicalRecordId, appointmentId], references: [hospitalId, id, appointmentId], onDelete: Restrict)
+  appointment               Appointment                @relation(fields: [hospitalId, appointmentId, patientId], references: [hospitalId, id, patientId], onDelete: Restrict)
+  patient                   Patient                    @relation(fields: [hospitalId, patientId], references: [hospitalId, id], onDelete: Restrict)
+  doctor                    Doctor                     @relation(fields: [hospitalId, doctorId], references: [hospitalId, id], onDelete: Restrict)
+  items                     PrescriptionItem[]
+  notifications             Notification[]
+  medicationAdministrations MedicationAdministration[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, idempotencyKey])
+  @@unique([hospitalId, id, appointmentId, patientId])
+  @@unique([hospitalId, id, patientId])
+  @@index([hospitalId, medicalRecordId, createdAt])
+}
+
+model MedicationAdministration {
+  id                   String                         @id @default(uuid()) @db.Uuid
+  hospitalId           String                         @db.Uuid
+  prescriptionId       String                         @db.Uuid
+  prescriptionItemId   String                         @db.Uuid
+  patientId            String                         @db.Uuid
+  nurseUserId          String                         @db.Uuid
+  status               MedicationAdministrationStatus
+  reasonCiphertext     Bytes?
+  encryptionKeyVersion Int?
+  occurredAt           DateTime                       @db.Timestamptz(6)
+  idempotencyKey       String?                        @db.VarChar(100)
+  createdAt            DateTime                       @default(now()) @db.Timestamptz(6)
+
+  hospital         Hospital                             @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  prescription     Prescription                         @relation(fields: [hospitalId, prescriptionId, patientId], references: [hospitalId, id, patientId], onDelete: Restrict)
+  prescriptionItem PrescriptionItem                     @relation(fields: [hospitalId, prescriptionItemId, prescriptionId, patientId], references: [hospitalId, id, prescriptionId, patientId], onDelete: Restrict)
+  patient          Patient                              @relation(fields: [hospitalId, patientId], references: [hospitalId, id], onDelete: Restrict)
+  nurse            User                                 @relation("MedicationAdministrationSignedBy", fields: [hospitalId, nurseUserId], references: [hospitalId, id], onDelete: Restrict)
+  corrections      MedicationAdministrationCorrection[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, idempotencyKey])
+  @@index([hospitalId, prescriptionItemId, createdAt])
+  @@index([hospitalId, patientId, occurredAt])
+  @@index([hospitalId, nurseUserId, createdAt])
+}
+
+model MedicationAdministrationCorrection {
+  id                   String                         @id @default(uuid()) @db.Uuid
+  hospitalId           String                         @db.Uuid
+  administrationId     String                         @db.Uuid
+  correctedByUserId    String                         @db.Uuid
+  status               MedicationAdministrationStatus
+  reasonCiphertext     Bytes
+  encryptionKeyVersion Int
+  occurredAt           DateTime                       @db.Timestamptz(6)
+  createdAt            DateTime                       @default(now()) @db.Timestamptz(6)
+
+  hospital       Hospital                 @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  administration MedicationAdministration @relation(fields: [hospitalId, administrationId], references: [hospitalId, id], onDelete: Restrict)
+  correctedBy    User                     @relation("MedicationCorrectionCreatedBy", fields: [hospitalId, correctedByUserId], references: [hospitalId, id], onDelete: Restrict)
+
+  @@unique([hospitalId, id])
+  @@index([hospitalId, administrationId, createdAt])
+}
+
+model PrescriptionItem {
+  id                    String   @id @default(uuid()) @db.Uuid
+  hospitalId            String   @db.Uuid
+  prescriptionId        String   @db.Uuid
+  appointmentId         String   @db.Uuid
+  patientId             String   @db.Uuid
+  medicineId            String   @db.Uuid
+  lineNumber            Int
+  dosage                String   @db.VarChar(120)
+  frequency             String   @db.VarChar(80)
+  durationDays          Int
+  specialInstructions   String?  @db.VarChar(1000)
+  quantity              Decimal? @db.Decimal(12, 3)
+  quantityUnit          String?  @db.VarChar(32)
+  routeOfAdministration String?  @db.VarChar(80)
+  refillsRemaining      Int      @default(0)
+  createdAt             DateTime @default(now()) @db.Timestamptz(6)
+
+  hospital                  Hospital                   @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  prescription              Prescription               @relation(fields: [hospitalId, prescriptionId, appointmentId, patientId], references: [hospitalId, id, appointmentId, patientId], onDelete: Restrict)
+  medicine                  Medicine                   @relation(fields: [hospitalId, medicineId], references: [hospitalId, id], onDelete: Restrict)
+  inventoryMovements        InventoryMovement[]
+  invoiceItems              InvoiceItem[]
+  medicationAdministrations MedicationAdministration[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, id, appointmentId, patientId])
+  @@unique([hospitalId, id, prescriptionId, patientId])
+  @@unique([hospitalId, prescriptionId, lineNumber])
+  @@index([hospitalId, medicineId])
+}
+
+model Medicine {
+  id           String       @id @default(uuid()) @db.Uuid
+  hospitalId   String       @db.Uuid
+  name         String       @db.VarChar(200)
+  searchName   String       @db.VarChar(200)
+  form         MedicineForm
+  strength     String?      @db.VarChar(80)
+  stockUnit    String       @db.VarChar(32)
+  reorderLevel Decimal      @db.Decimal(12, 3)
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(6)
+
+  hospital          Hospital           @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  batches           MedicineBatch[]
+  prescriptionItems PrescriptionItem[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, searchName])
+  @@index([hospitalId, searchName])
+  @@index([hospitalId, isActive, name])
+}
+
+model MedicineBatch {
+  id                  String   @id @default(uuid()) @db.Uuid
+  hospitalId          String   @db.Uuid
+  medicineId          String   @db.Uuid
+  batchNumber         String   @db.VarChar(80)
+  manufacturedOn      DateTime @db.Date
+  expiresOn           DateTime @db.Date
+  firstReceivedAt     DateTime @db.Timestamptz(6)
+  quantityOnHand      Decimal  @db.Decimal(12, 3)
+  quantityQuarantined Decimal  @default(0) @db.Decimal(12, 3)
+  unitCost            Decimal  @db.Decimal(12, 2)
+  mrp                 Decimal  @db.Decimal(12, 2)
+  createdAt           DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(6)
+
+  hospital      Hospital            @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  medicine      Medicine            @relation(fields: [hospitalId, medicineId], references: [hospitalId, id], onDelete: Restrict)
+  movements     InventoryMovement[]
+  notifications Notification[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, medicineId, batchNumber])
+  @@index([hospitalId, medicineId, firstReceivedAt])
+  @@index([hospitalId, expiresOn])
+}
+
+model InventoryMovement {
+  id                 String                @id @default(uuid()) @db.Uuid
+  hospitalId         String                @db.Uuid
+  batchId            String                @db.Uuid
+  actorUserId        String?               @db.Uuid
+  prescriptionItemId String?               @db.Uuid
+  movementType       InventoryMovementType
+  availableDelta     Decimal               @db.Decimal(12, 3)
+  quarantinedDelta   Decimal               @db.Decimal(12, 3)
+  reason             String?               @db.VarChar(500)
+  idempotencyKey     String?               @db.VarChar(100)
+  occurredAt         DateTime              @db.Timestamptz(6)
+  createdAt          DateTime              @default(now()) @db.Timestamptz(6)
+
+  hospital         Hospital          @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  batch            MedicineBatch     @relation(fields: [hospitalId, batchId], references: [hospitalId, id], onDelete: Restrict)
+  actor            User?             @relation(fields: [hospitalId, actorUserId], references: [hospitalId, id], onDelete: Restrict)
+  prescriptionItem PrescriptionItem? @relation(fields: [hospitalId, prescriptionItemId], references: [hospitalId, id], onDelete: Restrict)
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, idempotencyKey])
+  @@index([hospitalId, batchId, occurredAt])
+  @@index([hospitalId, movementType, occurredAt])
+}
+
+model LabTest {
+  id         String   @id @default(uuid()) @db.Uuid
+  hospitalId String   @db.Uuid
+  code       String   @db.VarChar(40)
+  name       String   @db.VarChar(160)
+  testType   String   @db.VarChar(80)
+  price      Decimal  @default(0) @db.Decimal(12, 2)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+
+  hospital        Hospital            @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  orderTests      LabOrderTest[]
+  referenceRanges LabReferenceRange[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, code])
+  @@index([hospitalId, name])
+  @@index([hospitalId, isActive])
+}
+
+model LabReferenceRange {
+  id            String               @id @default(uuid()) @db.Uuid
+  hospitalId    String               @db.Uuid
+  labTestId     String               @db.Uuid
+  analyteCode   String               @db.VarChar(80)
+  analyteName   String               @db.VarChar(160)
+  sexCategory   ReferenceSexCategory
+  minAgeDays    Int?
+  maxAgeDays    Int?
+  lowerBound    Decimal?             @db.Decimal(14, 5)
+  upperBound    Decimal?             @db.Decimal(14, 5)
+  unit          String               @db.VarChar(32)
+  effectiveFrom DateTime             @db.Date
+  effectiveTo   DateTime?            @db.Date
+  createdAt     DateTime             @default(now()) @db.Timestamptz(6)
+
+  hospital     Hospital               @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  labTest      LabTest                @relation(fields: [hospitalId, labTestId], references: [hospitalId, id], onDelete: Restrict)
+  observations LabResultObservation[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, id, labTestId, analyteCode])
+  @@index([hospitalId, labTestId, analyteCode, sexCategory, effectiveFrom])
+}
+
+model LabOrder {
+  id                        String         @id @default(uuid()) @db.Uuid
+  hospitalId                String         @db.Uuid
+  medicalRecordId           String         @db.Uuid
+  appointmentId             String         @db.Uuid
+  patientId                 String         @db.Uuid
+  orderedByUserId           String         @db.Uuid
+  sampleIdentifier          String?        @db.VarChar(100)
+  status                    LabOrderStatus
+  sampleCollectedAt         DateTime?      @db.Timestamptz(6)
+  sampleCollectedByUserId   String?        @db.Uuid
+  processingStartedAt       DateTime?      @db.Timestamptz(6)
+  processingStartedByUserId String?        @db.Uuid
+  createdAt                 DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt                 DateTime       @updatedAt @db.Timestamptz(6)
+
+  hospital            Hospital       @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  medicalRecord       MedicalRecord  @relation(fields: [hospitalId, medicalRecordId, appointmentId], references: [hospitalId, id, appointmentId], onDelete: Restrict)
+  appointment         Appointment    @relation(fields: [hospitalId, appointmentId, patientId], references: [hospitalId, id, patientId], onDelete: Restrict)
+  orderedBy           User           @relation("LabOrderOrderedBy", fields: [hospitalId, orderedByUserId], references: [hospitalId, id], onDelete: Restrict)
+  sampleCollectedBy   User?          @relation("LabOrderSampleCollectedBy", fields: [hospitalId, sampleCollectedByUserId], references: [hospitalId, id], onDelete: Restrict)
+  processingStartedBy User?          @relation("LabOrderProcessingStartedBy", fields: [hospitalId, processingStartedByUserId], references: [hospitalId, id], onDelete: Restrict)
+  tests               LabOrderTest[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, id, appointmentId, patientId])
+  @@index([hospitalId, status, createdAt])
+  @@index([hospitalId, medicalRecordId])
+}
+
+model LabOrderTest {
+  id            String        @id @default(uuid()) @db.Uuid
+  hospitalId    String        @db.Uuid
+  labOrderId    String        @db.Uuid
+  labTestId     String        @db.Uuid
+  appointmentId String        @db.Uuid
+  patientId     String        @db.Uuid
+  lineNumber    Int
+  status        LabTestStatus @default(PENDING)
+  createdAt     DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(6)
+
+  hospital     Hospital      @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  order        LabOrder      @relation(fields: [hospitalId, labOrderId, appointmentId, patientId], references: [hospitalId, id, appointmentId, patientId], onDelete: Restrict)
+  labTest      LabTest       @relation(fields: [hospitalId, labTestId], references: [hospitalId, id], onDelete: Restrict)
+  results      LabResult[]
+  invoiceItems InvoiceItem[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, id, labTestId])
+  @@unique([hospitalId, id, appointmentId, patientId])
+  @@unique([hospitalId, labOrderId, lineNumber])
+  @@index([hospitalId, labTestId])
+}
+
+model LabResult {
+  id                       String          @id @default(uuid()) @db.Uuid
+  hospitalId               String          @db.Uuid
+  orderTestId              String          @db.Uuid
+  labTestId                String          @db.Uuid
+  revision                 Int
+  status                   LabResultStatus
+  uploadedByUserId         String          @db.Uuid
+  reviewedByUserId         String?         @db.Uuid
+  submittedAt              DateTime?       @db.Timestamptz(6)
+  approvedAt               DateTime?       @db.Timestamptz(6)
+  supersedesResultId       String?         @db.Uuid
+  revisionReasonCiphertext Bytes?
+  reviewerReasonCiphertext Bytes?
+  encryptionKeyVersion     Int?
+  createdAt                DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt                DateTime        @updatedAt @db.Timestamptz(6)
+
+  hospital      Hospital               @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  orderTest     LabOrderTest           @relation(fields: [hospitalId, orderTestId, labTestId], references: [hospitalId, id, labTestId], onDelete: Restrict)
+  uploadedBy    User                   @relation("LabResultUploadedBy", fields: [hospitalId, uploadedByUserId], references: [hospitalId, id], onDelete: Restrict)
+  reviewedBy    User?                  @relation("LabResultReviewedBy", fields: [hospitalId, reviewedByUserId], references: [hospitalId, id], onDelete: Restrict)
+  predecessor   LabResult?             @relation("LabResultRevision", fields: [hospitalId, supersedesResultId, orderTestId, labTestId], references: [hospitalId, id, orderTestId, labTestId], onDelete: Restrict)
+  successors    LabResult[]            @relation("LabResultRevision")
+  observations  LabResultObservation[]
+  attachments   LabReportAttachment[]
+  notifications Notification[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, id, labTestId])
+  @@unique([hospitalId, id, orderTestId, labTestId])
+  @@unique([hospitalId, orderTestId, revision])
+}
+
+model LabResultObservation {
+  id                     String     @id @default(uuid()) @db.Uuid
+  hospitalId             String     @db.Uuid
+  labResultId            String     @db.Uuid
+  labTestId              String     @db.Uuid
+  analyteCode            String     @db.VarChar(80)
+  analyteName            String     @db.VarChar(160)
+  valueNumeric           Decimal?   @db.Decimal(14, 5)
+  valueText              String?    @db.VarChar(500)
+  unit                   String?    @db.VarChar(32)
+  referenceRangeId       String?    @db.Uuid
+  referenceLowerSnapshot Decimal?   @db.Decimal(14, 5)
+  referenceUpperSnapshot Decimal?   @db.Decimal(14, 5)
+  referenceUnitSnapshot  String?    @db.VarChar(32)
+  flag                   ResultFlag
+  createdAt              DateTime   @default(now()) @db.Timestamptz(6)
+
+  hospital       Hospital           @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  result         LabResult          @relation(fields: [hospitalId, labResultId, labTestId], references: [hospitalId, id, labTestId], onDelete: Restrict)
+  referenceRange LabReferenceRange? @relation(fields: [hospitalId, referenceRangeId, labTestId, analyteCode], references: [hospitalId, id, labTestId, analyteCode], onDelete: Restrict)
+
+  @@unique([hospitalId, id])
+  @@index([hospitalId, labResultId, analyteCode])
+}
+
+model LabReportAttachment {
+  id               String   @id @default(uuid()) @db.Uuid
+  hospitalId       String   @db.Uuid
+  labResultId      String   @db.Uuid
+  uploadedByUserId String   @db.Uuid
+  storageKey       String   @db.VarChar(512)
+  originalFileName String   @db.VarChar(255)
+  mimeType         String   @db.VarChar(120)
+  byteSize         BigInt
+  sha256Hex        String   @db.VarChar(64)
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+
+  hospital   Hospital  @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  result     LabResult @relation(fields: [hospitalId, labResultId], references: [hospitalId, id], onDelete: Restrict)
+  uploadedBy User      @relation("LabReportAttachmentUploadedBy", fields: [hospitalId, uploadedByUserId], references: [hospitalId, id], onDelete: Restrict)
+
+  @@unique([hospitalId, id])
+  @@index([hospitalId, labResultId])
+}
+
+model Invoice {
+  id                String        @id @default(uuid()) @db.Uuid
+  hospitalId        String        @db.Uuid
+  appointmentId     String        @db.Uuid
+  patientId         String        @db.Uuid
+  invoiceNumber     String        @db.VarChar(40)
+  status            InvoiceStatus @default(DRAFT)
+  currencyCode      String        @db.VarChar(3)
+  subtotal          Decimal       @db.Decimal(12, 2)
+  discountAmount    Decimal       @default(0) @db.Decimal(12, 2)
+  taxAmount         Decimal       @default(0) @db.Decimal(12, 2)
+  totalAmount       Decimal       @db.Decimal(12, 2)
+  finalizedAt       DateTime?     @db.Timestamptz(6)
+  paidAt            DateTime?     @db.Timestamptz(6)
+  finalizedByUserId String?       @db.Uuid
+  createdAt         DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime      @updatedAt @db.Timestamptz(6)
+
+  hospital        Hospital         @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  appointment     Appointment      @relation(fields: [hospitalId, appointmentId, patientId], references: [hospitalId, id, patientId], onDelete: Restrict)
+  patient         Patient          @relation(fields: [hospitalId, patientId], references: [hospitalId, id], onDelete: Restrict)
+  finalizedBy     User?            @relation("InvoiceFinalizedBy", fields: [hospitalId, finalizedByUserId], references: [hospitalId, id], onDelete: Restrict)
+  items           InvoiceItem[]
+  paymentAttempts PaymentAttempt[]
+  notifications   Notification[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, appointmentId])
+  @@unique([hospitalId, appointmentId, patientId])
+  @@unique([hospitalId, id, appointmentId, patientId])
+  @@unique([hospitalId, id, totalAmount, currencyCode])
+  @@unique([hospitalId, invoiceNumber])
+  @@index([hospitalId, patientId, status, createdAt])
+}
+
+model InvoiceItem {
+  id                 String              @id @default(uuid()) @db.Uuid
+  hospitalId         String              @db.Uuid
+  invoiceId          String              @db.Uuid
+  appointmentId      String              @db.Uuid
+  patientId          String              @db.Uuid
+  sourceKey          String?             @db.VarChar(160)
+  category           InvoiceItemCategory
+  description        String              @db.VarChar(250)
+  quantity           Decimal             @db.Decimal(12, 3)
+  unitPrice          Decimal             @db.Decimal(12, 2)
+  lineTotal          Decimal             @db.Decimal(12, 2)
+  labOrderTestId     String?             @db.Uuid
+  prescriptionItemId String?             @db.Uuid
+  createdAt          DateTime            @default(now()) @db.Timestamptz(6)
+
+  hospital         Hospital          @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  invoice          Invoice           @relation(fields: [hospitalId, invoiceId, appointmentId, patientId], references: [hospitalId, id, appointmentId, patientId], onDelete: Restrict)
+  labOrderTest     LabOrderTest?     @relation(fields: [hospitalId, labOrderTestId, appointmentId, patientId], references: [hospitalId, id, appointmentId, patientId], onDelete: Restrict)
+  prescriptionItem PrescriptionItem? @relation(fields: [hospitalId, prescriptionItemId, appointmentId, patientId], references: [hospitalId, id, appointmentId, patientId], onDelete: Restrict)
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, invoiceId, sourceKey])
+  @@unique([hospitalId, labOrderTestId])
+  @@index([hospitalId, invoiceId])
+}
+
+model PaymentAttempt {
+  id                 String               @id @default(uuid()) @db.Uuid
+  hospitalId         String               @db.Uuid
+  invoiceId          String               @db.Uuid
+  method             PaymentMethod
+  status             PaymentAttemptStatus @default(INITIATED)
+  amount             Decimal              @db.Decimal(12, 2)
+  currencyCode       String               @db.VarChar(3)
+  providerAccountKey String?              @db.VarChar(80)
+  providerOrderId    String?              @db.VarChar(120)
+  providerPaymentId  String?              @db.VarChar(120)
+  idempotencyKey     String?              @db.VarChar(120)
+  createdByUserId    String?              @db.Uuid
+  initiatedAt        DateTime             @default(now()) @db.Timestamptz(6)
+  verifiedAt         DateTime?            @db.Timestamptz(6)
+  failureCode        String?              @db.VarChar(80)
+  receiptNote        String?              @db.VarChar(250)
+  createdAt          DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime             @updatedAt @db.Timestamptz(6)
+
+  hospital        Hospital                @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  invoice         Invoice                 @relation(fields: [hospitalId, invoiceId, amount, currencyCode], references: [hospitalId, id, totalAmount, currencyCode], onDelete: Restrict)
+  createdBy       User?                   @relation("PaymentAttemptCreatedBy", fields: [hospitalId, createdByUserId], references: [hospitalId, id], onDelete: Restrict)
+  webhookReceipts PaymentWebhookReceipt[]
+  notifications   Notification[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, method, idempotencyKey])
+  @@unique([hospitalId, method, providerPaymentId])
+  @@index([hospitalId, invoiceId, createdAt])
+  @@index([hospitalId, status, createdAt])
+}
+
+model PaymentWebhookReceipt {
+  id                 String        @id @default(uuid()) @db.Uuid
+  hospitalId         String        @db.Uuid
+  paymentAttemptId   String?       @db.Uuid
+  provider           PaymentMethod
+  providerAccountKey String        @db.VarChar(80)
+  providerEventId    String        @db.VarChar(160)
+  signatureVerified  Boolean
+  receivedAt         DateTime      @db.Timestamptz(6)
+  processedAt        DateTime?     @db.Timestamptz(6)
+  processingResult   String?       @db.VarChar(80)
+  rawBodySha256      String        @db.VarChar(64)
+  createdAt          DateTime      @default(now()) @db.Timestamptz(6)
+
+  hospital       Hospital        @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  paymentAttempt PaymentAttempt? @relation(fields: [hospitalId, paymentAttemptId], references: [hospitalId, id], onDelete: Restrict)
+
+  @@unique([hospitalId, id])
+  @@unique([provider, providerAccountKey, providerEventId])
+  @@index([hospitalId, receivedAt])
+}
+
+model Notification {
+  id               String                @id @default(uuid()) @db.Uuid
+  hospitalId       String                @db.Uuid
+  recipientUserId  String                @db.Uuid
+  eventType        NotificationEventType
+  idempotencyKey   String?               @db.VarChar(160)
+  readAt           DateTime?             @db.Timestamptz(6)
+  appointmentId    String?               @db.Uuid
+  labResultId      String?               @db.Uuid
+  prescriptionId   String?               @db.Uuid
+  invoiceId        String?               @db.Uuid
+  paymentAttemptId String?               @db.Uuid
+  medicineBatchId  String?               @db.Uuid
+  createdAt        DateTime              @default(now()) @db.Timestamptz(6)
+
+  hospital       Hospital               @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  recipient      User                   @relation(fields: [hospitalId, recipientUserId], references: [hospitalId, id], onDelete: Restrict)
+  appointment    Appointment?           @relation(fields: [hospitalId, appointmentId], references: [hospitalId, id], onDelete: Restrict)
+  labResult      LabResult?             @relation(fields: [hospitalId, labResultId], references: [hospitalId, id], onDelete: Restrict)
+  prescription   Prescription?          @relation(fields: [hospitalId, prescriptionId], references: [hospitalId, id], onDelete: Restrict)
+  invoice        Invoice?               @relation(fields: [hospitalId, invoiceId], references: [hospitalId, id], onDelete: Restrict)
+  paymentAttempt PaymentAttempt?        @relation(fields: [hospitalId, paymentAttemptId], references: [hospitalId, id], onDelete: Restrict)
+  medicineBatch  MedicineBatch?         @relation(fields: [hospitalId, medicineBatchId], references: [hospitalId, id], onDelete: Restrict)
+  deliveries     NotificationDelivery[]
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, idempotencyKey])
+  @@index([hospitalId, recipientUserId, createdAt(sort: Desc)])
+  @@index([hospitalId, eventType, createdAt])
+}
+
+model NotificationPreference {
+  hospitalId       String              @db.Uuid
+  userId           String              @db.Uuid
+  channel          NotificationChannel
+  enabled          Boolean
+  consentUpdatedAt DateTime?           @db.Timestamptz(6)
+  updatedAt        DateTime            @updatedAt @db.Timestamptz(6)
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  user     User     @relation(fields: [hospitalId, userId], references: [hospitalId, id], onDelete: Restrict)
+
+  @@id([hospitalId, userId, channel])
+}
+
+model NotificationDelivery {
+  id                 String              @id @default(uuid()) @db.Uuid
+  hospitalId         String              @db.Uuid
+  notificationId     String              @db.Uuid
+  channel            NotificationChannel
+  status             DeliveryStatus      @default(QUEUED)
+  providerMessageId  String?             @db.VarChar(160)
+  attemptCount       Int                 @default(0)
+  queuedAt           DateTime            @default(now()) @db.Timestamptz(6)
+  sentAt             DateTime?           @db.Timestamptz(6)
+  failedAt           DateTime?           @db.Timestamptz(6)
+  sanitizedErrorCode String?             @db.VarChar(80)
+  expiresAt          DateTime            @db.Timestamptz(6)
+  createdAt          DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(6)
+
+  hospital       Hospital                   @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  notification   Notification               @relation(fields: [hospitalId, notificationId], references: [hospitalId, id], onDelete: Restrict)
+  reminderOutbox AppointmentReminderOutbox?
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, notificationId, channel])
+  @@index([hospitalId, status, queuedAt])
+  @@index([hospitalId, expiresAt])
+}
+
+model AppointmentReminderOutbox {
+  id                     String                          @id @default(uuid()) @db.Uuid
+  hospitalId             String                          @db.Uuid
+  notificationDeliveryId String                          @db.Uuid
+  dueAt                  DateTime                        @db.Timestamptz(6)
+  status                 AppointmentReminderOutboxStatus @default(PENDING)
+  attemptCount           Int                             @default(0)
+  nextDispatchAt         DateTime                        @default(now()) @db.Timestamptz(6)
+  claimToken             String?                         @db.Uuid
+  leaseUntil             DateTime?                       @db.Timestamptz(6)
+  lastErrorCode          String?                         @db.VarChar(80)
+  completedAt            DateTime?                       @db.Timestamptz(6)
+  failedAt               DateTime?                       @db.Timestamptz(6)
+  createdAt              DateTime                        @default(now()) @db.Timestamptz(6)
+  updatedAt              DateTime                        @updatedAt @db.Timestamptz(6)
+
+  hospital             Hospital             @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  notificationDelivery NotificationDelivery @relation(fields: [hospitalId, notificationDeliveryId], references: [hospitalId, id], onDelete: Restrict)
+
+  @@unique([hospitalId, id])
+  @@unique([hospitalId, notificationDeliveryId])
+  @@index([status, nextDispatchAt])
+  @@index([status, leaseUntil])
+}
+
+model AuditLog {
+  id          String      @id @default(uuid()) @db.Uuid
+  hospitalId  String      @db.Uuid
+  actorUserId String?     @db.Uuid
+  action      AuditAction
+  targetType  String      @db.VarChar(80)
+  targetId    String      @db.Uuid
+  ipAddress   String?     @db.Inet
+  requestId   String?     @db.Uuid
+  occurredAt  DateTime    @db.Timestamptz(6)
+  createdAt   DateTime    @default(now()) @db.Timestamptz(6)
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Restrict)
+  actor    User?    @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@unique([hospitalId, id])
+  @@index([hospitalId, targetType, targetId, occurredAt])
+  @@index([hospitalId, actorUserId, occurredAt])
+}

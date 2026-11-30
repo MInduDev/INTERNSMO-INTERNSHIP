@@ -1,0 +1,296 @@
+@import "tailwindcss";
+
+:root {
+  --primary: #082F57;
+  --sidebar: #062B50;
+  --medical-blue: #1266B1;
+  --accent-blue: #3185D5;
+  --background: #F1F6FC;
+  --surface: #FFFFFF;
+  --text-primary: #172B45;
+  --text-secondary: #64748B;
+  --success: #20A36B;
+  --warning: #E9A23B;
+  --danger: #DC5555;
+  --border: #E1EAF3;
+  --mc-navy: var(--primary);
+  --mc-navy-dark: var(--sidebar);
+  --mc-navy-light: var(--sidebar);
+  --mc-blue: var(--medical-blue);
+  --mc-blue-bright: var(--accent-blue);
+  --mc-blue-soft: #EAF3FC;
+  --mc-canvas: var(--background);
+  --mc-surface: var(--surface);
+  --mc-text: var(--text-primary);
+  --mc-muted: var(--text-secondary);
+  --mc-border: var(--border);
+  --mc-border-soft: #E1EAF3;
+  --mc-success-bg: #E7F6EF;
+  --mc-success-text: #20A36B;
+  --mc-warning-bg: #FFF4E2;
+  --mc-warning-text: #E9A23B;
+  --mc-danger-bg: #FDECEC;
+  --mc-danger-text: #DC5555;
+  --mc-info-bg: #EAF3FC;
+  --mc-info-text: #1266B1;
+  --mc-radius-card: 14px;
+  --mc-radius-control: 10px;
+  --mc-shadow-card: 0 2px 10px rgba(8, 47, 87, 0.05);
+  --mc-shadow-primary: 0 4px 12px rgba(8, 47, 87, 0.2);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--mc-canvas);
+  color: var(--mc-text);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Visible keyboard focus ring across all interactive elements */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--mc-blue);
+  outline-offset: 2px;
+}
+
+/* MedCore reference shell gradient and subtle card shadows */
+.mc-sidebar {
+  background: var(--sidebar);
+}
+
+.mc-nav-active {
+  background: var(--accent-blue);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(49, 133, 213, 0.28);
+}
+
+.mc-nav-link {
+  background: transparent;
+  color: #b7c8ea;
+}
+
+.mc-nav-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.mc-canvas-bg {
+  background: var(--background);
+}
+
+.mc-card {
+  background-color: var(--mc-surface);
+  border: 1px solid var(--mc-border);
+  border-radius: 12px;
+  box-shadow: var(--mc-shadow-card);
+}
+
+.mc-hero-banner {
+  background: linear-gradient(120deg, var(--primary) 0%, var(--medical-blue) 55%, var(--accent-blue) 100%);
+  box-shadow: 0 10px 24px rgba(18, 102, 177, 0.2);
+}
+
+.mc-btn-primary {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: var(--mc-shadow-primary);
+}
+
+.mc-auth-layout {
+  background: var(--background);
+  color: var(--text-primary);
+}
+
+.mc-auth-brand {
+  background: #e9f2fb;
+}
+
+.mc-auth-workspace {
+  background: var(--background);
+}
+
+.mc-auth-card {
+  box-shadow: 0 14px 40px rgba(8, 47, 87, 0.08);
+}
+
+@media (max-width: 639px) {
+  .mc-auth-card {
+    padding: 1.25rem;
+  }
+}
+
+.mc-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.mc-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--mc-navy);
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: 0 0 8px 0;
+  font-weight: 600;
+}
+
+.mc-skip-link:focus {
+  left: 0;
+}
+
+/* Input and form field baseline */
+.mc-input {
+  background-color: #ffffff;
+  border: 1px solid var(--mc-border);
+  border-radius: var(--mc-radius-control);
+  padding: 10px 14px;
+  font-size: 14px;
+  color: var(--mc-text);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.mc-input:focus {
+  outline: none;
+  border-color: var(--mc-blue);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.mc-input-icon {
+  padding-left: 2.5rem !important;
+}
+
+.mc-input:-webkit-autofill,
+.mc-input:-webkit-autofill:hover,
+.mc-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text-primary);
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+  transition: background-color 9999s ease-out 0s;
+}
+
+.mc-input::placeholder {
+  color: #9aa8c4;
+}
+
+/* Select field */
+.mc-select {
+  background-color: #ffffff;
+  border: 1px solid var(--mc-border);
+  border-radius: var(--mc-radius-control);
+  padding: 10px 36px 10px 14px;
+  font-size: 14px;
+  color: var(--mc-text);
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7a99' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+.mc-select:focus {
+  outline: none;
+  border-color: var(--mc-blue);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* Textarea field */
+.mc-textarea {
+  background-color: #ffffff;
+  border: 1px solid var(--mc-border);
+  border-radius: var(--mc-radius-control);
+  padding: 10px 14px;
+  font-size: 14px;
+  color: var(--mc-text);
+  resize: vertical;
+  min-height: 90px;
+}
+
+.mc-textarea:focus {
+  outline: none;
+  border-color: var(--mc-blue);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* Secondary / outline button */
+.mc-btn-secondary {
+  background-color: #ffffff;
+  border: 1px solid var(--mc-border);
+  border-radius: 10px;
+  color: var(--mc-text);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 9px 16px;
+  box-shadow: 0 1px 3px rgba(8, 47, 87, 0.07);
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.mc-btn-secondary:hover:not(:disabled) {
+  background-color: #F1F6FC;
+}
+
+/* Primary button reset for use with inline Tailwind styles */
+.mc-btn-primary {
+  border: 0;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 10px 18px;
+  cursor: pointer;
+  transition: filter 0.15s, transform 0.1s;
+}
+
+.mc-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+/* Danger button */
+.mc-btn-danger {
+  background-color: #DC5555;
+  color: #ffffff;
+  border: 0;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 10px 18px;
+  cursor: pointer;
+}
+
+.mc-btn-danger:hover:not(:disabled) {
+  background-color: #C44848;
+}
+
+/* Animated skeleton loading */
+@keyframes mc-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.mc-skeleton {
+  background: linear-gradient(90deg, #e8eef9 25%, #f5f8fd 50%, #e8eef9 75%);
+  background-size: 200% 100%;
+  animation: mc-shimmer 1.3s infinite;
+  border-radius: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

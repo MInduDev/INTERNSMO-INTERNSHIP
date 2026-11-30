@@ -1,0 +1,36 @@
+{
+  "name": "medcore-hms",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "npm --prefix apps/backend run build",
+    "typecheck": "npm --prefix apps/backend run typecheck",
+    "lint": "npm --prefix apps/backend run lint",
+    "test": "npm --prefix apps/backend test",
+    "test:e2e": "npm --prefix apps/backend run test:e2e",
+    "test:e2e:bed-assignments": "npm --prefix apps/backend run test:e2e:bed-assignments",
+    "test:e2e:appointments": "npm --prefix apps/backend run test:e2e:appointments",
+    "test:e2e:laboratory": "npm --prefix apps/backend run test:e2e:laboratory",
+    "test:e2e:clinical-modules": "npm --prefix apps/backend run test:e2e:clinical-modules",
+    "test:e2e:pharmacy": "npm --prefix apps/backend run test:e2e:pharmacy",
+    "test:e2e:phase2": "npm --prefix apps/backend run test:e2e:phase2",
+    "test:env:init": "node apps/backend/scripts/initialize-isolated-test-env.cjs",
+    "test:infra:config": "docker compose --project-name medcore-test --env-file .env.test.local --file compose.test.yaml config --quiet",
+    "test:infra:up": "docker compose --project-name medcore-test --env-file .env.test.local --file compose.test.yaml up -d postgres redis",
+    "test:infra:ps": "docker compose --project-name medcore-test --env-file .env.test.local --file compose.test.yaml ps",
+    "prisma:validate": "npm --prefix apps/backend run prisma:validate",
+    "prisma:generate": "npm --prefix apps/backend run prisma:generate",
+    "prisma:migrate:status": "npm --prefix apps/backend run prisma:migrate:status",
+    "prisma:migrate:deploy": "npm --prefix apps/backend run prisma:migrate:deploy",
+    "docker:config": "docker compose config",
+    "frontend:typecheck": "npm --prefix apps/frontend run typecheck",
+    "frontend:lint": "npm --prefix apps/frontend run lint",
+    "frontend:test": "npm --prefix apps/frontend run test",
+    "frontend:build": "npm --prefix apps/frontend run build",
+    "test:browser:seed": "node apps/backend/scripts/seed-browser-fixtures.cjs",
+    "test:browser": "npm --prefix apps/frontend run test:e2e"
+  }
+}

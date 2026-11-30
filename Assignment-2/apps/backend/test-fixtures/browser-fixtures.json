@@ -1,0 +1,148 @@
+{
+  "baseUrl": "http://localhost:3100",
+  "apiBaseUrl": "http://127.0.0.1:3101/api/v1",
+  "providerMode": "test-mock",
+  "workflows": {
+    "nurse": {
+      "assignmentId": "90000000-0000-4000-8000-000000000001",
+      "vitalsEntryId": "92100000-0000-4000-8000-000000000001",
+      "medicationAdministrationId": "94200000-0000-4000-8000-000000000001",
+      "prescriptionItemId": "94100000-0000-4000-8000-000000000001"
+    },
+    "receptionist": {
+      "appointmentId": "91000000-0000-4000-8000-000000000001"
+    },
+    "doctor": {
+      "appointmentId": "91000000-0000-4000-8000-000000000001",
+      "medicalRecordId": "92000000-0000-4000-8000-000000000001",
+      "prescriptionId": "94000000-0000-4000-8000-000000000001",
+      "labOrderId": "95100000-0000-4000-8000-000000000001"
+    },
+    "lab": {
+      "testId": "95000000-0000-4000-8000-000000000001",
+      "orderId": "95100000-0000-4000-8000-000000000001",
+      "orderTestId": "95200000-0000-4000-8000-000000000001",
+      "resultId": "95300000-0000-4000-8000-000000000001"
+    },
+    "pharmacy": {
+      "medicineId": "93000000-0000-4000-8000-000000000001",
+      "batchId": "93100000-0000-4000-8000-000000000001",
+      "prescriptionItemId": "94100000-0000-4000-8000-000000000001"
+    },
+    "accounting": {
+      "invoiceId": "96000000-0000-4000-8000-000000000001"
+    },
+    "negativeAccess": {
+      "crossHospitalPatientId": "60000000-0000-4000-8000-000000000002",
+      "crossHospitalAdminId": "30000000-0000-4000-8000-000000000010"
+    }
+  },
+  "hospitals": {
+    "platform": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "slug": "medcore-isolated-platform"
+    },
+    "a": {
+      "id": "20000000-0000-4000-8000-000000000001",
+      "slug": "medcore-browser-test-a"
+    },
+    "b": {
+      "id": "20000000-0000-4000-8000-000000000002",
+      "slug": "medcore-browser-test-b"
+    }
+  },
+  "accounts": {
+    "SUPER_ADMIN": {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "hospitalId": "00000000-0000-4000-8000-000000000001",
+      "hospitalSlug": "medcore-isolated-platform",
+      "role": "SUPER_ADMIN",
+      "email": "super-admin@browser-test.example",
+      "canApproveLabReports": false
+    },
+    "HOSPITAL_ADMIN": {
+      "id": "30000000-0000-4000-8000-000000000002",
+      "hospitalId": "20000000-0000-4000-8000-000000000001",
+      "hospitalSlug": "medcore-browser-test-a",
+      "role": "HOSPITAL_ADMIN",
+      "email": "hospital-admin-a@browser-test.example",
+      "canApproveLabReports": false
+    },
+    "DOCTOR": {
+      "id": "30000000-0000-4000-8000-000000000003",
+      "hospitalId": "20000000-0000-4000-8000-000000000001",
+      "hospitalSlug": "medcore-browser-test-a",
+      "role": "DOCTOR",
+      "email": "doctor-a@browser-test.example",
+      "canApproveLabReports": false
+    },
+    "NURSE": {
+      "id": "30000000-0000-4000-8000-000000000004",
+      "hospitalId": "20000000-0000-4000-8000-000000000001",
+      "hospitalSlug": "medcore-browser-test-a",
+      "role": "NURSE",
+      "email": "nurse-a@browser-test.example",
+      "canApproveLabReports": false
+    },
+    "RECEPTIONIST": {
+      "id": "30000000-0000-4000-8000-000000000005",
+      "hospitalId": "20000000-0000-4000-8000-000000000001",
+      "hospitalSlug": "medcore-browser-test-a",
+      "role": "RECEPTIONIST",
+      "email": "receptionist-a@browser-test.example",
+      "canApproveLabReports": false
+    },
+    "LAB_TECHNICIAN": {
+      "id": "30000000-0000-4000-8000-000000000006",
+      "hospitalId": "20000000-0000-4000-8000-000000000001",
+      "hospitalSlug": "medcore-browser-test-a",
+      "role": "LAB_TECHNICIAN",
+      "email": "lab-technician-a@browser-test.example",
+      "canApproveLabReports": true
+    },
+    "PHARMACIST": {
+      "id": "30000000-0000-4000-8000-000000000007",
+      "hospitalId": "20000000-0000-4000-8000-000000000001",
+      "hospitalSlug": "medcore-browser-test-a",
+      "role": "PHARMACIST",
+      "email": "pharmacist-a@browser-test.example",
+      "canApproveLabReports": false
+    },
+    "ACCOUNTANT": {
+      "id": "30000000-0000-4000-8000-000000000008",
+      "hospitalId": "20000000-0000-4000-8000-000000000001",
+      "hospitalSlug": "medcore-browser-test-a",
+      "role": "ACCOUNTANT",
+      "email": "accountant-a@browser-test.example",
+      "canApproveLabReports": false
+    },
+    "PATIENT": {
+      "id": "30000000-0000-4000-8000-000000000009",
+      "hospitalId": "20000000-0000-4000-8000-000000000001",
+      "hospitalSlug": "medcore-browser-test-a",
+      "role": "PATIENT",
+      "email": "patient-a@browser-test.example",
+      "canApproveLabReports": false
+    },
+    "HOSPITAL_ADMIN_B": {
+      "id": "30000000-0000-4000-8000-000000000010",
+      "hospitalId": "20000000-0000-4000-8000-000000000002",
+      "hospitalSlug": "medcore-browser-test-b",
+      "role": "HOSPITAL_ADMIN",
+      "email": "hospital-admin-b@browser-test.example",
+      "canApproveLabReports": false
+    },
+    "PATIENT_B": {
+      "id": "30000000-0000-4000-8000-000000000011",
+      "hospitalId": "20000000-0000-4000-8000-000000000002",
+      "hospitalSlug": "medcore-browser-test-b",
+      "role": "PATIENT",
+      "email": "patient-b@browser-test.example",
+      "canApproveLabReports": false
+    }
+  },
+  "patientIds": {
+    "a": "60000000-0000-4000-8000-000000000001",
+    "b": "60000000-0000-4000-8000-000000000002"
+  }
+}
