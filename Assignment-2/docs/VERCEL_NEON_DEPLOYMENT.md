@@ -27,7 +27,7 @@ Add these Vercel environment variables for **Production** and **Preview** as nee
 
 Set `BACKEND_INTERNAL_URL` before the Vercel build because Next.js reads it while generating rewrites. Browser requests stay same-origin through the Vercel proxy, including refresh-cookie requests and Socket.IO traffic. If you use a custom Vercel domain, redeploy after adding it to the API's `CORS_ORIGINS` setting.
 
-Vercel's Git integration will build and deploy the frontend when commits reach the configured production branch. No Vercel account credentials or database secrets belong in this repository. GitHub Actions only discovers workflow files under the Git repository's root `.github/workflows/`; because this project is stored in `Assignment-2`, its current `Assignment-2/.github/workflows/ci.yml` is not automatically run by GitHub Actions. To use that CI from the shared assignments repository, place an adapted workflow under the repository-root `.github/workflows/` and set its commands to run from `Assignment-2`.
+Vercel's Git integration will build and deploy the frontend when commits reach the configured production branch. No Vercel account credentials or database secrets belong in this repository. GitHub Actions only discovers workflows under the Git repository's root `.github/workflows/`. The project-local `Assignment-2/.github/workflows/ci.yml` is retained for a standalone MedCore repository; in the shared assignments repository, `.github/workflows/medcore-assignment2.yml` runs the CI from `Assignment-2` and only triggers for changes to that assignment.
 
 ## 3. Configure the backend container
 
