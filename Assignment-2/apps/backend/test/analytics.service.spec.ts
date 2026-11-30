@@ -6,6 +6,12 @@ import { HospitalAnalyticsQueryDto } from '../src/modules/analytics/analytics.dt
 import { AnalyticsService } from '../src/modules/analytics/analytics.service';
 
 function analyticsPrisma(timezone = 'Asia/Kolkata') {
+  const queryRaw = jest.fn()
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([
+      { currencyCode: 'INR', status: InvoiceStatus.FINALIZED, invoiceCount: 1, invoiceValue: new Prisma.Decimal('100.00'), outstandingBalance: new Prisma.Decimal('65.00') },
+      { currencyCode: 'INR', status: InvoiceStatus.DRAFT, invoiceCount: 1, invoiceValue: new Prisma.Decimal('80.00'), outstandingBalance: new Prisma.Decimal('0.00') },
+    ]);
   return {
     hospital: { findUnique: jest.fn().mockResolvedValue({ timezone }) },
     patient: { count: jest.fn().mockResolvedValue(1) },
@@ -25,12 +31,9 @@ function analyticsPrisma(timezone = 'Asia/Kolkata') {
       groupBy: jest.fn()
         .mockResolvedValueOnce([{ currencyCode: 'INR', _sum: { amount: new Prisma.Decimal('35.00') } }]),
     },
-    $queryRaw: jest.fn()
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([
-        { currencyCode: 'INR', status: InvoiceStatus.FINALIZED, invoiceCount: 1, invoiceValue: new Prisma.Decimal('100.00'), outstandingBalance: new Prisma.Decimal('65.00') },
-        { currencyCode: 'INR', status: InvoiceStatus.DRAFT, invoiceCount: 1, invoiceValue: new Prisma.Decimal('80.00'), outstandingBalance: new Prisma.Decimal('0.00') },
-      ]),
+    $transaction: jest.fn((callback: (tx: { $queryRaw: jest.Mock }) => unknown) =>
+      callback({ $queryRaw: queryRaw })),
+    $queryRaw: queryRaw,
   };
 }
 
